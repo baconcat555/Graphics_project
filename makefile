@@ -26,6 +26,7 @@ endif
 
 # Dependencies
 sdl22v2.o: sdl22v2.cpp CSCIx229.h ProjectEx.h
+ChunkMap.o: Chunkmap.cpp ProjectEx.h
 Player.o: Player.cpp ProjectEx.h
 fatal.o: fatal.c CSCIx229.h
 errcheck.o: errcheck.c CSCIx229.h
@@ -37,7 +38,7 @@ projection.o: projection.c CSCIx229.h
 #  Create archive
 CSCIx229.a:fatal.o errcheck.o print-dl.o loadtexbmp.o loadobj.o projection.o
 	ar -rcs $@ $^
-ProjectEX.a:Player.o
+ProjectEX.a:Player.o ChunkMap.o
 	ar -rcs $@ $^
 
 # Compile rules
@@ -48,7 +49,7 @@ ProjectEX.a:Player.o
 
 #  Link
 sdl22v2:sdl22v2.o  CSCIx229.a ProjectEX.a
-	gcc $(CFLG) -o $@ $^  $(LIBS)
+	c++ $(CFLG) -o $@ $^  $(LIBS)
 
 #  Clean
 clean:

@@ -37,100 +37,49 @@
 #include "ProjectEX.h"
 int mode = 0;            //  Display mode
 int axes = 1;            //  Display axes
-int ph = 90;             //  Elevation of view angle
 double asp = 1;          //  Aspect ratio
 int dim = 500;           //  Size of world
-int move = 0;            //  Move mode
-int X = 0, Y = 0;           //  Last mouse location
-float z[65][65];       //  DEM data
-float zmin = +1e8;       //  DEM lowest location
-float zmax = -1e8;       //  DEM highest location
-float zmag = 1;          //  DEM magnification
-Player play;          //player def
+int width=200;               //world width
+Player play = Player(width);
+ChunkMap map = ChunkMap(width);
 
+int th=0;         //  Azimuth of view angle
+int ph=0;         //  Elevation of view angle
 
-/*
- *  Draw scene
- */
-void DEM()
-{
-    double z0 = (zmin + zmax) / 2;
-    //  Apply texture to one large quad
-    if (mode == 0)
-    {
-        glColor3f(1, 1, 1);
-        glEnable(GL_TEXTURE_2D);
-        glBegin(GL_QUADS);
-        glTexCoord2f(0, 0); glVertex2d(-512, -512);
-        glTexCoord2f(1, 0); glVertex2d(+512, -512);
-        glTexCoord2f(1, 1); glVertex2d(+512, +512);
-        glTexCoord2f(0, 1); glVertex2d(-512, +512);
-        glEnd();
-        glDisable(GL_TEXTURE_2D);
-    }
-    //  Show DEM wire frame
-    else if (mode == 1)
-    {
-        glColor3f(1, 1, 0);
-        for (int i = 0; i < 64; i++)
-            for (int j = 0; j < 64; j++)
-            {
-                float x = 16 * i - 512;
-                float y = 16 * j - 512;
-                glBegin(GL_LINE_LOOP);
-                glVertex3d(x + 0, y + 0, zmag * (z[i + 0][j + 0] - z0));
-                glVertex3d(x + 16, y + 0, zmag * (z[i + 1][j + 0] - z0));
-                glVertex3d(x + 16, y + 16, zmag * (z[i + 1][j + 1] - z0));
-                glVertex3d(x + 0, y + 16, zmag * (z[i + 0][j + 1] - z0));
-                glEnd();
-            }
-    }
-    //  Apply texture to DEM wireframe
-    else
-    {
-        glColor3f(1, 1, 1);
-        glEnable(GL_TEXTURE_2D);
-        glEnable(GL_DEPTH_TEST);
-        glEnable(GL_CULL_FACE);
-        for (int i = 0; i < 64; i++)
-            for (int j = 0; j < 64; j++)
-            {
-                float x = 16 * i - 512;
-                float y = 16 * j - 512;
-                glBegin(GL_QUADS);
-                glTexCoord2f((i + 0) / 64., (j + 0) / 64.); glVertex3d(x + 0, y + 0, zmag * (z[i + 0][j + 0] - z0));
-                glTexCoord2f((i + 1) / 64., (j + 0) / 64.); glVertex3d(x + 16, y + 0, zmag * (z[i + 1][j + 0] - z0));
-                glTexCoord2f((i + 1) / 64., (j + 1) / 64.); glVertex3d(x + 16, y + 16, zmag * (z[i + 1][j + 1] - z0));
-                glTexCoord2f((i + 0) / 64., (j + 1) / 64.); glVertex3d(x + 0, y + 16, zmag * (z[i + 0][j + 1] - z0));
-                glEnd();
-            }
-        glDisable(GL_CULL_FACE);
-        glDisable(GL_DEPTH_TEST);
-        glDisable(GL_TEXTURE_2D);
-    }
-}
+//camera temps
+// double Ex = (width*3.5)/2;
+// double Ez = (width*3.5)/2;
+// double Ey = 10;
+
+// double cam_front_x = 0;
+// double cam_front_y = 0;
+// double cam_front_z = 0.5;
+
+// double cam_up_x = 0;
+// double cam_up_y = 0;
+// double cam_up_z = 0;
+
 /*
  *  SDL calls this routine to display the scene
  */
 void display(SDL_Window* window)
 {
-    //  Eye position
 
     //  Erase the window and the depth buffer
-    glClearColor(0.3, 0.5, 1.0, 1);
+    //glClearColor(0.3, 0.5, 1.0, 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glEnable(GL_DEPTH_TEST);
     //  Set perspective
     glLoadIdentity();
-    play.PlayerLookat(dim);
-    //  Draw scene
-    glPushMatrix();
-    glRotated(-90, 1, 0, 0);
-    DEM();
-    glPopMatrix();
 
+
+
+    play.PlayerLookat();
+
+    map.Draw();
     //  Display parameters
-    glWindowPos2i(5, 5);
-    Print("Dim=%d  Vertical Magnification=%.1f  Mouse=%d,%d", dim, zmag, X, Y);
+    glWindowPos2i(5,5);
+    Print("Camera X/Z=%f,%f Camera Ph/Th %d,%d",play.Ex,play.Ez,play.ph,play.th);
     //  Render the scene and make it visible
     ErrCheck("display");
     glFlush();
@@ -143,61 +92,43 @@ void display(SDL_Window* window)
  */
 int key(Mix_Chunk* boing)
 {
-   const Uint8* keys = SDL_GetKeyboardState(NULL);
-   int shift = SDL_GetModState()&KMOD_SHIFT;
+    const Uint8* keys = SDL_GetKeyboardState(NULL);
+    int shift = SDL_GetModState()&KMOD_SHIFT;
 
-   //  Exit on ESC
-   if (keys[SDL_SCANCODE_ESCAPE])
-       return 0;
-   //  Reset view angle
-   else if (keys[SDL_SCANCODE_0])
-   {
-       play.th = 0;
-       play.ph = 90;
-       play.lx = 0;
-       play.ly = 0;
-       play.lz = 0;
+    //  Exit on ESC
+    if (keys[SDL_SCANCODE_ESCAPE])
+        return 0;
+    //  Reset view angle
+    else if (keys[SDL_SCANCODE_0])
+    {
 
-   }
-   else if (keys[SDL_SCANCODE_A])
-       axes = 1 - axes;
-   //toggle texture mode
-   else if (keys[SDL_SCANCODE_M])
-       mode = (mode + 1) % 3;
-   else if (keys[SDL_SCANCODE_KP_PLUS])
-       zmag += 0.1;
-   else if (keys[SDL_SCANCODE_MINUS] && zmag > 1)
-       zmag -= 0.1;
-   //  Right arrow key - increase angle by 5 degrees
-   if (keys[SDL_SCANCODE_RIGHT])
-       play.PlayerRotate('r', 5);
-   //  Left arrow key - decrease angle by 5 degrees
-   else if (keys[SDL_SCANCODE_LEFT])
-       play.PlayerRotate('l',5);
-   //  Up arrow key - increase elevation by 5 degrees
-   else if ((keys[SDL_SCANCODE_UP]))
-       play.PlayerRotate('u',5);
-   //  Down arrow key - decrease elevation by 5 degrees
-   else if (keys[SDL_SCANCODE_DOWN])
-       play.PlayerRotate('d', 5);
-   //  PageUp key - increase dim
-   else if (keys[SDL_SCANCODE_PAGEDOWN])
-       dim += 10;
-   //  PageDown key - decrease dim
-   else if (keys[SDL_SCANCODE_PAGEUP] && dim > 10)
-       dim -= 10;
+    }
+    if(keys[SDL_SCANCODE_UP]){
+        play.PlayerRotate('u',1);
+    }
+    else if(keys[SDL_SCANCODE_DOWN]){
+        play.PlayerRotate('d',1);
+    }
+    
 
-   //  Play boing once
-   else if (keys[SDL_SCANCODE_SPACE])
-      Mix_PlayChannel(-1,boing,0);
+    if(keys[SDL_SCANCODE_W]){
+        play.PlayerMove('f');
+    }
+    if(keys[SDL_SCANCODE_S]){
+        play.PlayerMove('b');
+    }
+    if(keys[SDL_SCANCODE_A]){
+        play.PlayerMove('l');
+    }
+    if(keys[SDL_SCANCODE_D]){
+        play.PlayerMove('r');
+    }
 
-   //  Wrap angles
-
-   //  Update projection
-   Project(60, asp, dim);
-   //  Return 1 to keep running
-   return 1;
-}
+    //  Update projection
+    Project(60, asp, dim);
+    //  Return 1 to keep running
+    return 1;
+    }
 
 /*
  *  Call this routine when the window is resized
@@ -213,22 +144,6 @@ void reshape(SDL_Window* window)
    //  Set projection
    Project(60, asp, dim);
 }
-
-void ReadDEM(char* file)
-{
-    int i, j;
-    FILE* f = fopen(file, "r");
-    if (!f) Fatal("Cannot open file %s\n", file);
-    for (j = 0; j <= 64; j++)
-        for (i = 0; i <= 64; i++)
-        {
-            if (fscanf(f, "%f", &z[i][j]) != 1) Fatal("Error reading saddleback.dem\n");
-            if (z[i][j] < zmin) zmin = z[i][j];
-            if (z[i][j] > zmax) zmax = z[i][j];
-        }
-    fclose(f);
-}
-
 /*
  *  Start up SDL and tell it what to do
  */
@@ -251,7 +166,6 @@ int main(int argc,char* argv[])
    reshape(window);
 
    //  Load textures
-   LoadTexBMP("saddleback.bmp");
 
    //initilize player
 
@@ -262,7 +176,6 @@ int main(int argc,char* argv[])
    Mix_Chunk* boing = Mix_LoadWAV("boing.wav");
    if (!boing) Fatal("Cannot load boing.wav\n");
 
-   ReadDEM("saddleback.dem");
    //  SDL event loop
    ErrCheck("init");
    while (run)

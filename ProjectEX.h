@@ -6,6 +6,7 @@
 #include <stdarg.h>
 #include <string.h>
 #include <math.h>
+#include <vector>
 
 // GLEW _MUST_ be included first
 #ifdef USEGLEW
@@ -54,21 +55,52 @@ extern "C" {
 	class Player{
 
 public:
-	double x;
-	double y;
-	double z;
+	double Ex;
+	double Ez;
+	double Ey;
 
-	double lx;
-	double ly;
-	double lz;
+	double cam_front_x;
+	double cam_front_y;
+	double cam_front_z;
 
 	//angle in degrees
 	int ph;
 	int th;
-	Player();
-	void PlayerLookat(int dim);
+	Player(int width);
+	void PlayerLookat();
 	void PlayerMove(char direction);
 	void PlayerRotate(char direction, double magnitude);
+};
+class Chunk{
+	public:
+	double x,z;
+	double X_Max;
+	double Z_Max;
+	double X_Min;
+	double Z_Min;
+	int depth;
+	double heights[8][8];
+	Chunk* south;
+	Chunk* north;
+	Chunk* east;
+	Chunk* west;
+
+	Chunk(double x_,double z_);
+	void Draw();
+	void Zero();
+	void addEdge(Chunk* pt,char direction);
+};
+
+class ChunkMap{
+	public:
+	int width;
+	std::vector<Chunk*> chunks;
+	std::vector<Chunk*> active_chunks;
+
+	ChunkMap(int width);
+	~ChunkMap();
+	void PopulateChunks();
+	void Draw();
 };
 #endif
 	//player functions
