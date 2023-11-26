@@ -35,48 +35,56 @@
  */
 #include "CSCIx229.h"
 #include "ProjectEX.h"
+#include <iostream>
+
+using namespace std;
 int mode = 0;            //  Display mode
 int axes = 1;            //  Display axes
 double asp = 1;          //  Aspect ratio
 int dim = 500;           //  Size of world
 int width=200;               //world width
+int renderDistance = 30;
 Player play = Player(width);
-ChunkMap map = ChunkMap(width);
+//ChunkMap* map = new ChunkMap(width,renderDistance);
+ChunkMap* map = nullptr;
 
 int th=0;         //  Azimuth of view angle
 int ph=0;         //  Elevation of view angle
-
-//camera temps
-// double Ex = (width*3.5)/2;
-// double Ez = (width*3.5)/2;
-// double Ey = 10;
-
-// double cam_front_x = 0;
-// double cam_front_y = 0;
-// double cam_front_z = 0.5;
-
-// double cam_up_x = 0;
-// double cam_up_y = 0;
-// double cam_up_z = 0;
 
 /*
  *  SDL calls this routine to display the scene
  */
 void display(SDL_Window* window)
 {
-
+   if(map == nullptr){
+      cout<<"generating map..."<<endl;
+      map = new ChunkMap(width,renderDistance);
+      map->PopulateChunks();
+      map->PopulateBiomes();
+      map->PopulateHeights();
+      cout<<"map successfully generated"<<endl;
+   }
+   
     //  Erase the window and the depth buffer
     //glClearColor(0.3, 0.5, 1.0, 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glEnable(GL_DEPTH_TEST);
+   float colorGray[3];
+   colorGray[0]=0.75;
+   colorGray[1]=0.75;
+   colorGray[2]=0.75;
+
     //  Set perspective
     glLoadIdentity();
-
-
-
     play.PlayerLookat();
 
-    map.Draw();
+    glEnable(GL_FOG);
+
+   glFogi(GL_FOG_MODE,GL_EXP2);
+   glFogfv(GL_FOG_COLOR, colorGray);
+   glFogf(GL_FOG_DENSITY, 0.0007);
+
+    map->Draw(play.Ex,play.Ez);
     //  Display parameters
     glWindowPos2i(5,5);
     Print("Camera X/Z=%f,%f Camera Ph/Th %d,%d",play.Ex,play.Ez,play.ph,play.th);
@@ -102,6 +110,9 @@ int key(Mix_Chunk* boing)
     else if (keys[SDL_SCANCODE_0])
     {
 
+    }
+    if(keys[SDL_SCANCODE_SPACE]){
+      play.PlayerMove('u');
     }
     if(keys[SDL_SCANCODE_UP]){
         play.PlayerRotate('u',1);
@@ -190,6 +201,7 @@ int main(int argc,char* argv[])
             case SDL_WINDOWEVENT:
                if (event.window.event==SDL_WINDOWEVENT_RESIZED)
                {
+                  cout<<"resized"<<endl;
                   SDL_SetWindowSize(window,event.window.data1,event.window.data2);
                   reshape(window);
                }
@@ -206,7 +218,7 @@ int main(int argc,char* argv[])
                break;
          }
       //  Repeat key every 50 ms
-      if (t-t0>0.05)
+      if (t-t0>0.005)
       {
          run = key(boing);
          t0 = t;
@@ -217,6 +229,7 @@ int main(int argc,char* argv[])
       SDL_Delay(5);
    }
    //  Shut down SDL
+   delete map;
    Mix_CloseAudio();
    SDL_Quit();
    return 0;

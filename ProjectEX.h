@@ -43,7 +43,6 @@
 #define Cos(th) cos(3.14159265/180*(th))
 #define Sin(th) sin(3.14159265/180*(th))
 
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -52,6 +51,26 @@ extern "C" {
 }
 
 #ifdef __cplusplus
+	struct Color{
+		double r,g,b;
+	};
+	
+
+	struct XYpoint{
+		double x,z;
+	};
+	struct Biome{
+		char name;
+		Color BiomeColor;
+		double dist_to_ctr;
+		double dist_to_ctr2;
+		std::vector<double> distances;
+	};
+	struct BiomePt{
+		Biome biome_;
+		XYpoint position;
+	};
+
 	class Player{
 
 public:
@@ -78,30 +97,41 @@ class Chunk{
 	double Z_Max;
 	double X_Min;
 	double Z_Min;
+	double sideLengths = 4;
 	int depth;
+	
+	Biome biomes[8][8];
 	double heights[8][8];
-	Chunk* south;
-	Chunk* north;
-	Chunk* east;
-	Chunk* west;
+
 
 	Chunk(double x_,double z_);
 	void Draw();
 	void Zero();
-	void addEdge(Chunk* pt,char direction);
 };
 
 class ChunkMap{
 	public:
+	std::vector<BiomePt*> BiomeDeter;
+	std::vector<Biome*> allBiomes;
+	int renderDistance;
 	int width;
-	std::vector<Chunk*> chunks;
-	std::vector<Chunk*> active_chunks;
+	double sideLengths = 4;
+	Chunk*** ChunkArr;
 
-	ChunkMap(int width);
+	ChunkMap(int width_,int renderDistance_);
+
 	~ChunkMap();
 	void PopulateChunks();
-	void Draw();
+	void PopulateHeights();
+	void PopulateBiomes();
+	void smooth();
+	void Draw(double x,double z);
+
+	
 };
+
+
+
 #endif
 	//player functions
 
