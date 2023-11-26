@@ -42,14 +42,112 @@ int mode = 0;            //  Display mode
 int axes = 1;            //  Display axes
 double asp = 1;          //  Aspect ratio
 int dim = 500;           //  Size of world
-int width=200;               //world width
-int renderDistance = 30;
-Player play = Player(width);
+int width=25;               //world width
+int renderDistance = 25;
+double sideLengths = 4;
+Player play = Player(width*sideLengths);
 //ChunkMap* map = new ChunkMap(width,renderDistance);
 ChunkMap* map = nullptr;
 
 int th=0;         //  Azimuth of view angle
 int ph=0;         //  Elevation of view angle
+
+
+//lighting
+int emission  =   100;  // Emission intensity (%)
+int ambient   =  0;  // Ambient intensity (%)
+int diffuse   =  50;  // Diffuse intensity (%)
+int specular  =   35;  // Specular intensity (%)
+
+
+/*
+ *  Draw vertex in polar coordinates with normal
+ */
+static void Vertex(double th,double ph)
+{
+   double x = Sin(th)*Cos(ph);
+   double y = Cos(th)*Cos(ph);
+   double z =         Sin(ph);
+   //  For a sphere at the origin, the position
+   //  and normal vectors are the same
+   glNormal3d(x,y,z);
+   glVertex3d(x,y,z);
+}
+
+/*
+ *  Draw a ball
+ *     at (x,y,z)
+ *     radius (r)
+ */
+static void ball(double x,double y,double z,double r)
+{
+   //  Save transformation
+   //  Offset, scale and rotate
+   glPushMatrix();
+   glTranslated(x,y,z);
+   glScaled(r,r,r);
+   //  Bands of latitude
+   for (int ph=-90;ph<90;ph+=10)
+   {
+      glBegin(GL_QUAD_STRIP);
+      for (int th=0;th<=360;th+=2*10)
+      {
+         Vertex(th,ph);
+         Vertex(th,ph+10);
+      }
+      glEnd();
+   }
+   glPopMatrix();
+   //  Undo transofrmations
+}
+
+
+
+
+
+
+void lighsetup(){
+      glShadeModel(GL_SMOOTH);
+      float Ambient[]   = {(float)0.01*ambient ,(float)0.01*ambient ,(float)0.01*ambient ,1.0};
+      float Diffuse[]   = {(float)0.01*diffuse ,(float)0.01*diffuse ,(float)0.01*diffuse ,1.0};
+      float Specular[]  = {(float)0.01*specular,(float)0.01*specular,(float)0.01*specular,1.0};
+      float Position[]  = {play.Ex,play.Ey,play.Ez,1};
+
+      glColor3d(1,1,1);
+      ball(Position[0],Position[1],Position[2],5);
+      //  OpenGL should normalize normal vectors
+      glEnable(GL_NORMALIZE);
+      //  Enable lighting
+      glEnable(GL_LIGHTING);
+      //  Location of viewer for specular calculations
+      
+      glLightModeli(GL_LIGHT_MODEL_LOCAL_VIEWER,1);
+      glColorMaterial(GL_FRONT_AND_BACK,GL_AMBIENT_AND_DIFFUSE);
+      glEnable(GL_COLOR_MATERIAL);
+      //  Enable light 0
+      glEnable(GL_LIGHT0);
+      //  Set ambient, diffuse, specular components and position of light 0
+      glLightfv(GL_LIGHT0,GL_AMBIENT ,Ambient);
+      glLightfv(GL_LIGHT0,GL_DIFFUSE ,Diffuse);
+      glLightfv(GL_LIGHT0,GL_SPECULAR,Specular);
+      glLightfv(GL_LIGHT0,GL_POSITION,Position);
+}
+
+void fogsetup(){
+   float colorGray[] = {0.75,0.75,0.75};
+   glEnable(GL_FOG);
+   glFogi(GL_FOG_MODE,GL_EXP2);
+   glFogfv(GL_FOG_COLOR, colorGray);
+   glFogf(GL_FOG_DENSITY, 0.0007);
+}
+
+
+
+
+
+
+
+
 
 /*
  *  SDL calls this routine to display the scene
@@ -62,27 +160,25 @@ void display(SDL_Window* window)
       map->PopulateChunks();
       map->PopulateBiomes();
       map->PopulateHeights();
+      map->PopulateNormals();
       cout<<"map successfully generated"<<endl;
    }
    
-    //  Erase the window and the depth buffer
-    //glClearColor(0.3, 0.5, 1.0, 1);
+
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glEnable(GL_DEPTH_TEST);
-   float colorGray[3];
-   colorGray[0]=0.75;
-   colorGray[1]=0.75;
-   colorGray[2]=0.75;
+   
 
     //  Set perspective
     glLoadIdentity();
     play.PlayerLookat();
 
-    glEnable(GL_FOG);
+    //player collision
+    
 
-   glFogi(GL_FOG_MODE,GL_EXP2);
-   glFogfv(GL_FOG_COLOR, colorGray);
-   glFogf(GL_FOG_DENSITY, 0.0007);
+    //fog
+    //fogsetup();
+   lighsetup();
 
     map->Draw(play.Ex,play.Ez);
     //  Display parameters

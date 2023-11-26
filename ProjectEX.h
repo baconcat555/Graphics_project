@@ -54,7 +54,7 @@ extern "C" {
 	struct Color{
 		double r,g,b;
 	};
-	
+		
 
 	struct XYpoint{
 		double x,z;
@@ -70,6 +70,12 @@ extern "C" {
 		Biome biome_;
 		XYpoint position;
 	};
+	struct NW_Vec{
+		double xpart;
+		double ypart;
+		double zpart;
+	};
+
 
 	class Player{
 
@@ -102,6 +108,8 @@ class Chunk{
 	
 	Biome biomes[8][8];
 	double heights[8][8];
+	NW_Vec normals[8][8];
+
 
 
 	Chunk(double x_,double z_);
@@ -124,6 +132,8 @@ class ChunkMap{
 	void PopulateChunks();
 	void PopulateHeights();
 	void PopulateBiomes();
+	void PopulateNormals();
+	void fixEdges();
 	void smooth();
 	void Draw(double x,double z);
 

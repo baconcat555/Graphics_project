@@ -18,6 +18,7 @@ static void Vertex(double th,double ph)
    glNormal3d(x,y,z);
    glVertex3d(x,y,z);
 }
+
 /*
  *  Draw a ball
  *     at (x,y,z)
@@ -46,6 +47,35 @@ static void ball(double x,double y,double z,double r)
 }
 
 
+NW_Vec crossUp(NW_Vec first, NW_Vec second){
+   NW_Vec output;
+   output.xpart = first.ypart*second.zpart-first.zpart*second.ypart;
+   output.ypart = first.xpart*second.zpart-first.zpart*second.xpart;
+   output.zpart = first.xpart*second.ypart-first.ypart*second.xpart;
+
+   double combined = output.xpart*output.xpart+output.ypart*output.ypart+output.zpart*output.zpart;
+   double length = sqrt(combined);
+
+   output.xpart /= length;
+   output.ypart /= length;
+   output.zpart /= length;
+
+
+   if(output.ypart>=0){
+      return output;
+   }else{
+      output.xpart *=-1;
+      output.zpart *=-1;
+      output.ypart *=-1;
+
+      return output;
+   }
+
+}
+
+
+
+
 Color lerp(Color a, Color b, float t){
    Color c;
    c.r = (1-t)*a.r+t*b.r;
@@ -72,27 +102,45 @@ void Chunk::Draw(){
     glPushMatrix();
     glTranslated(this->x,0,this->z);
     glColor3d(0,0,0);
-    glBegin(GL_LINES);
-    glVertex3d(0,0,0);
-    glVertex3d(0,1,0);
-    glEnd();
     
     for(int i = 0;i<7;i++){
          glBegin(GL_QUADS);
          for(int j = 0;j<7;j++){
-         glColor3d(biomes[i][j].BiomeColor.r,biomes[i][j].BiomeColor.g,biomes[i][j].BiomeColor.b);
-         glVertex3d(sideLengths*i,heights[i][j],sideLengths*j);
-         glColor3d(biomes[i+1][j].BiomeColor.r,biomes[i+1][j].BiomeColor.g,biomes[i+1][j].BiomeColor.b);
-         glVertex3d(sideLengths*(i+1),heights[i+1][j],sideLengths*j);
-         glColor3d(biomes[i+1][j+1].BiomeColor.r,biomes[i+1][j+1].BiomeColor.g,biomes[i+1][j+1].BiomeColor.b);
-         glVertex3d(sideLengths*(i+1),heights[i+1][j+1],sideLengths*(j+1));
-         glColor3d(biomes[i][j+1].BiomeColor.r,biomes[i][j+1].BiomeColor.g,biomes[i][j+1].BiomeColor.b);
-         glVertex3d(sideLengths*i,heights[i][j+1],sideLengths*(j+1));
-         
+
+            glNormal3d(normals[i][j].xpart,normals[i][j].ypart,normals[i][j].zpart);
+            glColor3d(biomes[i][j].BiomeColor.r,biomes[i][j].BiomeColor.g,biomes[i][j].BiomeColor.b);
+            glVertex3d(sideLengths*i,heights[i][j],sideLengths*j);
+
+            glNormal3d(normals[i+1][j].xpart,normals[i+1][j].ypart,normals[i+1][j].zpart);
+            glColor3d(biomes[i+1][j].BiomeColor.r,biomes[i+1][j].BiomeColor.g,biomes[i+1][j].BiomeColor.b);
+            glVertex3d(sideLengths*(i+1),heights[i+1][j],sideLengths*j);
+
+            glNormal3d(normals[i+1][j+1].xpart,normals[i+1][j+1].ypart,normals[i+1][j+1].zpart);
+            glColor3d(biomes[i+1][j+1].BiomeColor.r,biomes[i+1][j+1].BiomeColor.g,biomes[i+1][j+1].BiomeColor.b);
+            glVertex3d(sideLengths*(i+1),heights[i+1][j+1],sideLengths*(j+1));
+
+            glNormal3d(normals[i][j+1].xpart,normals[i][j+1].ypart,normals[i][j+1].zpart);
+            glColor3d(biomes[i][j+1].BiomeColor.r,biomes[i][j+1].BiomeColor.g,biomes[i][j+1].BiomeColor.b);
+            glVertex3d(sideLengths*i,heights[i][j+1],sideLengths*(j+1));
+
          }
          glEnd();
-         glColor3d(1,1,1);
+      glColor3d(1,1,1);
     }
+
+   //    for(int i = 0;i<8;i++){
+
+
+   //       glColor3d(1,1,1);
+         
+   //       for(int j = 0;j<8;j++){
+   //          glBegin(GL_LINES);
+   //          glVertex3d(sideLengths*i,heights[i][j],sideLengths*j);
+   //          glVertex3d(sideLengths * i + 4*normals[i][j].xpart, heights[i][j] + 4*normals[i][j].ypart, sideLengths * j + 4*normals[i][j].zpart);
+   //          glEnd();
+   //       }
+   //       glColor3d(1,1,1);
+   //  }
     glPopMatrix();
 }
 
@@ -161,8 +209,8 @@ void ChunkMap::PopulateBiomes(){
 
     for(int i = 0;i<width;i++){
       for(int j = 0;j<width;j++){
-         for(int k = 0;k<8;k++){
-            for(int l = 0;l<8;l++){
+         for(int l = 0;l<8;l++){
+            for(int k = 0;k<8;k++){
                double curX = ChunkArr[i][j]->x+sideLengths*k;
                double curZ = ChunkArr[i][j]->z+sideLengths*l;
                std::vector<double> distance;
@@ -194,21 +242,83 @@ void ChunkMap::PopulateBiomes(){
     }
 }
 
+void ChunkMap::PopulateNormals(){
+   for(int i = 0;i<width;i++){
+      for(int j = 0;j<width;j++){
+         for(int k = 1;k<7;k++){
+            for(int l = 1;l<7;l++){
+               NW_Vec vec1;
+               vec1.xpart = sideLengths;
+               vec1.ypart =ChunkArr[i][j]->heights[k][l]- ChunkArr[i][j]->heights[k + 1][l];
+               vec1.zpart = 0;
+
+               NW_Vec vec2;
+               vec2.xpart = 0;
+               vec2.ypart = ChunkArr[i][j]->heights[k][l] - ChunkArr[i][j]->heights[k][l + 1];
+               vec2.zpart = sideLengths;
+               
+               NW_Vec cross1 = crossUp(vec1, vec2);
+
+               vec1.xpart = 0;
+               vec1.ypart = ChunkArr[i][j]->heights[k][l]- ChunkArr[i][j]->heights[k][l+1];
+               vec1.zpart = sideLengths;
+
+               vec2.xpart = -sideLengths;
+               vec2.ypart = ChunkArr[i][j]->heights[k][l]-ChunkArr[i][j]->heights[k-1][l];
+               vec2.zpart = 0;
+
+               NW_Vec cross2  = crossUp(vec1,vec2);
+
+               vec1.xpart = -sideLengths;
+               vec1.ypart = ChunkArr[i][j]->heights[k][l]-ChunkArr[i][j]->heights[k - 1][l];
+               vec1.zpart = 0;
+
+               vec2.xpart = 0;
+               vec2.ypart = ChunkArr[i][j]->heights[k][l]-ChunkArr[i][j]->heights[k][l - 1];
+               vec2.zpart = -sideLengths;
+
+               NW_Vec cross3  = crossUp(vec1,vec2);
+
+
+               vec1.xpart = 0;
+               vec1.ypart = ChunkArr[i][j]->heights[k][l]- ChunkArr[i][j]->heights[k][l-1];
+               vec1.zpart = -sideLengths;
+               
+               vec2.xpart = sideLengths;
+               vec2.ypart = ChunkArr[i][j]->heights[k][l]-ChunkArr[i][j]->heights[k+1][l];
+               vec2.zpart = 0;
+
+               NW_Vec cross4  = crossUp(vec1,vec2);
+
+
+               NW_Vec temp_;
+               temp_.xpart = (cross1.xpart+cross2.xpart+cross3.xpart+cross4.xpart)/4;
+               temp_.ypart = (cross1.ypart+cross2.ypart+cross3.ypart+cross4.ypart)/4;
+               temp_.zpart = (cross1.zpart+cross2.zpart+cross3.zpart+cross4.zpart)/4;
+               // Calculate the cross product
+               ChunkArr[i][j]->normals[k][l] = temp_;
+            }
+         }
+
+      }
+   }
+}
+
+void ChunkMap::fixEdges(){
+
+}
+
 void ChunkMap::PopulateHeights(){
 
    int voronoi =10;
+   int voronoi2  =40;
    vector<XYpoint> voronoi1;
-   vector<XYpoint> voronoi2;
 
-   for(int i = 0;i<voronoi;i++){
+   for(int i = 0;i<voronoi2;i++){
       XYpoint temp;
       temp.x = rand()%((int)sideLengths*width*7);
       temp.z = rand()%((int)sideLengths*width*7);
       voronoi1.push_back(temp);
-      XYpoint temp2;
-      temp2.x = rand()%((int)sideLengths*width*7);
-      temp2.z = rand()%((int)sideLengths*width*7);
-      voronoi2.push_back(temp2);
    }
 
 
@@ -227,22 +337,23 @@ void ChunkMap::PopulateHeights(){
                   double d = sqrt(pow((curX-voronoi1[m].x),2)+pow((curZ-voronoi1[m].z),2));
                   distance.push_back(d);
                }
-               for(int m = 0;m<voronoi;m++){
-                  double d = sqrt(pow((curX-voronoi2[m].x),2)+pow((curZ-voronoi2[m].z),2));
+               for(int m = 0;m<voronoi2;m++){
+                  double d = sqrt(pow((curX-voronoi1[m].x),2)+pow((curZ-voronoi1[m].z),2));
                   distance2.push_back(d);
                }
-               int size = distance.size();
+
                int minDistidx = 0;
                double minDist = distance[0];
-               for(int m = 1;m<size;m++){
+               for(int m = 1;m<voronoi;m++){
                   if(distance[m]<minDist){
                      minDist = distance[m];
                      minDistidx = m;
                   }
                }
 
+               int minDistidx2 = 0;
                double minDist2 = distance2[0];
-               for(int m = 1;m<size;m++){
+               for(int m = 1;m<voronoi2;m++){
                   if(distance2[m]<minDist2){
                      minDist2 = distance2[m];
                   }
@@ -265,7 +376,10 @@ void ChunkMap::PopulateHeights(){
                   //if(ChunkArr[i][j])
                }
                if(ChunkArr[i][j]->biomes[k][l].name == 'd'){
-                  ChunkArr[i][j]->heights[k][l] = (distance[minDistidx]/32)*multiplier;
+                  ChunkArr[i][j]->heights[k][l] = (distance[minDistidx]/16)*multiplier;
+               }
+               if(ChunkArr[i][j]->biomes[k][l].name == 's'){
+                  ChunkArr[i][j]->heights[k][l] = (-1*((minDist2))+10)*multiplier;
                }
             }
          }
@@ -320,12 +434,6 @@ void ChunkMap::Draw(double x,double z){
             ChunkArr[i][j]->Draw();
          }
       }
-   }
-
-   int size = BiomeDeter.size();
-   for(int i = 0;i<size;i++){
-      glColor3f(BiomeDeter[i]->biome_.BiomeColor.r,BiomeDeter[i]->biome_.BiomeColor.g,BiomeDeter[i]->biome_.BiomeColor.b);
-      ball(BiomeDeter[i]->position.x,5,BiomeDeter[i]->position.z,2);
    }
 }
 
