@@ -59,6 +59,9 @@ extern "C" {
 	struct XYpoint{
 		double x,z;
 	};
+	struct XYZpoint{
+		double x,y,z;
+	};
 	struct Biome{
 		char name;
 		Color BiomeColor;
@@ -113,7 +116,7 @@ class Chunk{
 
 
 	Chunk(double x_,double z_);
-	void Draw();
+	void Draw(char type,unsigned int* textures);
 	void Zero();
 };
 
@@ -125,17 +128,22 @@ class ChunkMap{
 	int width;
 	double sideLengths = 4;
 	Chunk*** ChunkArr;
+	unsigned int texture[7];
+	int objects[7];
 
-	ChunkMap(int width_,int renderDistance_);
+	ChunkMap(int width_,int renderDistance_,int seed);
 
 	~ChunkMap();
 	void PopulateChunks();
 	void PopulateHeights();
 	void PopulateBiomes();
 	void PopulateNormals();
+	double getHeight(Chunk* chunk,double x,double z);
+	void AddTexture(unsigned int name,int index);
+	void AddObject(int obj);
 	void fixEdges();
 	void smooth();
-	void Draw(double x,double z);
+	double Draw(double x,double z);
 
 	
 };

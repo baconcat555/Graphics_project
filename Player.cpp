@@ -15,7 +15,7 @@ Player::Player(int width) {
 }
 
 void Player::PlayerLookat() {
-	gluLookAt(Ex,Ey,Ez , Ex+cam_front_x,Ey+cam_front_y,Ez+cam_front_z , 0,Cos(ph),0);
+	gluLookAt(Ex,Ey,Ez , Ex+Sin(th),Ey+Sin(ph),Ez+Cos(th) , 0,Sin(ph+90),0);
 }
 void Player::PlayerMove(char direction) {
 	switch (direction) {
@@ -27,17 +27,13 @@ void Player::PlayerMove(char direction) {
 		break;
 	case 'l':
 		th+=3;
-		cam_front_x = Sin(th);
-		cam_front_z = Cos(th);
 		break;
 	case 'r':
 	    th-=3;
-        cam_front_x = Sin(th);
-        cam_front_z = Cos(th);
 		break;
 	case 'f':
-		Ex+=cam_front_x*10;
-		Ez+=cam_front_z*10;
+		Ex+=cam_front_x;
+		Ez+=cam_front_z;
 		break;
 	case 'b':
 	    Ex-=cam_front_x;
@@ -46,6 +42,10 @@ void Player::PlayerMove(char direction) {
 	default:
 		return;
 	}
+	cam_front_z = Cos(th);
+	cam_front_x = Sin(th);
+	th%=360;
+	ph%=360;
 
 }
 
@@ -62,9 +62,7 @@ void Player::PlayerRotate(char direction, double magnitude) {
 
 		break;
 	case 'd':
-	if(ph<=-90){
-
-	}else{
+	if(ph>-90+magnitude){
 		ph -= magnitude;
 		cam_front_y =Sin(ph);
 	}

@@ -1,37 +1,10 @@
-/*
- *  More Lighting
- *
- *  Demonstrates spotlights, lighting near large objects, two sided lighting
- *  and similar advanced lighting techniques using SDL2.
+/* Nathaniel Wheaton's Project
  *
  *  Key bindings:
- *  space      Play boing sound
- *  l/L        Toggle lighting on/off
- *  t/T        Toggle textures on/off
- *  p/P        Toggle projection between orthogonal/perspective
- *  b/B        Toggle display of quads
- *  +/-        Increase/decrease number of quads
- *  F1         Toggle smooth/flat shading
- *  F2         Toggle local viewer mode on/off
- *  F3         Toggle two sided mode on/off
- *  'i'        Toggle light at infinity
- *  a/A        Decrease/increase ambient light
- *  d/D        Decrease/increase diffuse light
- *  s/S        Decrease/increase specular light
- *  e/E        Decrease/increase emitted light
- *  n/N        Decrease/increase shininess
- *  []         Decrease/increase spot directon
- *  {}         Decrease/increase spot cutoff
- *  1/!        Decrease/increase constant attenuation
- *  2/@        Decrease/increase linear attenuation
- *  3/#        Decrease/increase quadratic attenuation
- *  x/X        Decrease/increase light X-position
- *  y/Y        Decrease/increase light Y-position
- *  z/Z        Decrease/increase light Z-position
+ *  w/a/s/d    move forward back left right
  *  arrows     Change view angle
- *  PgDn/PgUp  Zoom in and out
- *  0          Reset view angle
  *  ESC        Exit
+ *
  */
 #include "CSCIx229.h"
 #include "ProjectEX.h"
@@ -42,22 +15,27 @@ int mode = 0;            //  Display mode
 int axes = 1;            //  Display axes
 double asp = 1;          //  Aspect ratio
 int dim = 500;           //  Size of world
-int width=25;               //world width
+int width=100;               //world width
 int renderDistance = 25;
 double sideLengths = 4;
+unsigned int skybox;
 Player play = Player(width*sideLengths);
 //ChunkMap* map = new ChunkMap(width,renderDistance);
 ChunkMap* map = nullptr;
+int seed;
 
 int th=0;         //  Azimuth of view angle
 int ph=0;         //  Elevation of view angle
+double t; //time
+double dt;//time since last frame
 
 
 //lighting
-int emission  =   100;  // Emission intensity (%)
-int ambient   =  0;  // Ambient intensity (%)
-int diffuse   =  50;  // Diffuse intensity (%)
-int specular  =   35;  // Specular intensity (%)
+int emission  =   0;  // Emission intensity (%)
+int ambient   =   0;  // Ambient intensity (%)
+int diffuse   = 100;  // Diffuse intensity (%)
+int specular  =   0;  // Specular intensity (%)
+int shininess =   0;  // Shininess (power of two)
 
 
 /*
@@ -101,7 +79,83 @@ static void ball(double x,double y,double z,double r)
    //  Undo transofrmations
 }
 
+void skyBox(double x, double y,double z){
+   glEnable(GL_TEXTURE_2D);
+   glTexEnvi(GL_TEXTURE_ENV,GL_TEXTURE_ENV_MODE,GL_REPLACE);
+   glBindTexture(GL_TEXTURE_2D,skybox);
+   double rad = sideLengths*7*width;
+   glPushMatrix();
+   glTranslated(x,y,z);
+   glColor3d(0.66,0.99,0.99);
+   glBegin(GL_QUADS);
 
+
+//posx
+   glTexCoord2f(0,0.5);
+   glVertex3d(rad,-rad,-rad);
+   glTexCoord2f(0.25,0.5);
+   glVertex3d(rad,-rad,rad);
+   glTexCoord2f(0.25,0.75);
+   glVertex3d(rad,rad,rad);
+   glTexCoord2f(0,0.75);
+   glVertex3d(rad,rad,-rad);
+
+//posz
+
+   glTexCoord2f(0.5,0.5);
+   glVertex3d(-rad,-rad,rad);
+   glTexCoord2f(0.5,0.75);
+   glVertex3d(-rad,rad,rad);
+   glTexCoord2f(0.25,0.75);
+   glVertex3d(rad,rad,rad);
+   glTexCoord2f(0.25,0.5);
+   glVertex3d(rad,-rad,rad);
+
+
+   //negz
+
+   glTexCoord2f(0.75,0.5);
+   glVertex3d(-rad,-rad,-rad);
+   glTexCoord2f(0.75,0.75);
+   glVertex3d(-rad,rad,-rad);
+   glTexCoord2f(1,0.75);
+   glVertex3d(rad,rad,-rad);
+   glTexCoord2f(1,0.5);
+   glVertex3d(rad,-rad,-rad);
+
+
+
+   //negx
+   glTexCoord2f(0.75,0.5);
+   glVertex3d(-rad,-rad,-rad);
+   glTexCoord2f(0.5,0.5);
+   glVertex3d(-rad,-rad,rad);
+   glTexCoord2f(0.5,0.75);//this
+   glVertex3d(-rad,rad,rad);
+   glTexCoord2f(0.75,0.75);
+   glVertex3d(-rad,rad,-rad);
+
+   //+x -z +y
+
+   //top
+
+
+
+   glTexCoord2f(0.5,0.75);
+   glVertex3d(-rad,rad,rad);
+   glTexCoord2f(0.50,0.999);
+   glVertex3d(-rad,rad,-rad);
+   glTexCoord2f(0.25,0.99);
+   glVertex3d(rad,rad,-rad);
+   glTexCoord2f(0.25,0.75);
+   glVertex3d(rad,rad,rad);
+
+   glEnd();
+    glDisable(GL_TEXTURE_2D);
+   glPopMatrix();
+}
+
+//need to swap neg z with pos z 
 
 
 
@@ -111,10 +165,10 @@ void lighsetup(){
       float Ambient[]   = {(float)0.01*ambient ,(float)0.01*ambient ,(float)0.01*ambient ,1.0};
       float Diffuse[]   = {(float)0.01*diffuse ,(float)0.01*diffuse ,(float)0.01*diffuse ,1.0};
       float Specular[]  = {(float)0.01*specular,(float)0.01*specular,(float)0.01*specular,1.0};
-      float Position[]  = {play.Ex,play.Ey,play.Ez,1};
+      float Position[]  = {(float)play.Ex,(float)play.Ey+500,(float)play.Ez,1};
 
-      glColor3d(1,1,1);
-      ball(Position[0],Position[1],Position[2],5);
+      glColor3d(1,0.5,0.5);
+      ball(Position[0],Position[1],Position[2],25);
       //  OpenGL should normalize normal vectors
       glEnable(GL_NORMALIZE);
       //  Enable lighting
@@ -138,7 +192,7 @@ void fogsetup(){
    glEnable(GL_FOG);
    glFogi(GL_FOG_MODE,GL_EXP2);
    glFogfv(GL_FOG_COLOR, colorGray);
-   glFogf(GL_FOG_DENSITY, 0.0007);
+   glFogf(GL_FOG_DENSITY, 0.0005);
 }
 
 
@@ -156,11 +210,16 @@ void display(SDL_Window* window)
 {
    if(map == nullptr){
       cout<<"generating map..."<<endl;
-      map = new ChunkMap(width,renderDistance);
+      map = new ChunkMap(width,renderDistance,seed);
       map->PopulateChunks();
       map->PopulateBiomes();
       map->PopulateHeights();
       map->PopulateNormals();
+
+      map->AddTexture(LoadTexBMP("grass_2.bmp"),0);
+      map->AddTexture(LoadTexBMP("stone_1.bmp"),1);
+      skybox = LoadTexBMP("skybox.bmp");
+
       cout<<"map successfully generated"<<endl;
    }
    
@@ -173,19 +232,30 @@ void display(SDL_Window* window)
     glLoadIdentity();
     play.PlayerLookat();
 
-    //player collision
+   skyBox(play.Ex,play.Ey,play.Ez);
+
     
 
     //fog
-    //fogsetup();
+   fogsetup();
    lighsetup();
-
-    map->Draw(play.Ex,play.Ez);
+   //collision
+   double height =  map->Draw(play.Ex,play.Ez);
+   if(play.Ey<=height+15){
+      //play.Ey+=(1/20)*dt;
+      play.Ey+=1*(dt/20);
+   }
+   if(play.Ey>=height+15){
+      play.Ey-=1*(dt/20);
+   }
     //  Display parameters
     glWindowPos2i(5,5);
-    Print("Camera X/Z=%f,%f Camera Ph/Th %d,%d",play.Ex,play.Ez,play.ph,play.th);
+    glColor3d(0,0,0);
+    Print("Camera X/Y/Z=%f,%f,%f Camera Ph/Th %d,%d",play.Ex,play.Ey,play.Ez,play.ph,play.th);
     //  Render the scene and make it visible
     ErrCheck("display");
+    glDisable(GL_LIGHTING);
+    glDisable(GL_FOG);
     glFlush();
    SDL_GL_SwapWindow(window);
 }
@@ -197,7 +267,7 @@ void display(SDL_Window* window)
 int key(Mix_Chunk* boing)
 {
     const Uint8* keys = SDL_GetKeyboardState(NULL);
-    int shift = SDL_GetModState()&KMOD_SHIFT;
+    //int shift = SDL_GetModState()&KMOD_SHIFT;
 
     //  Exit on ESC
     if (keys[SDL_SCANCODE_ESCAPE])
@@ -255,7 +325,28 @@ void reshape(SDL_Window* window)
  *  Start up SDL and tell it what to do
  */
 int main(int argc,char* argv[])
-{
+{  
+   if(argc==4){
+      seed = atoi(argv[1]);
+      width = atoi(argv[2]);
+      renderDistance = atoi(argv[3]);
+   }else{
+      cout<<"incorrect number of arguments, expected order seed, width, render distance"<<endl<<endl;
+      cout<<"using defaults"<<endl<<endl;
+      seed = 0;
+      width = 100;
+      renderDistance = 10;
+      
+   }
+   if(renderDistance >=20){
+      cout<<"I recomend using a render distance less than 20"<<endl;
+   }
+
+
+   cout<<"using seed: "<<seed<<endl;
+   cout<<"width: "<<width<<endl;
+   cout<<"render distance: "<<renderDistance<<endl<<endl;
+
    int run=1;
    double t0=0;
 
@@ -288,7 +379,8 @@ int main(int argc,char* argv[])
    while (run)
    {
       //  Elapsed time in seconds
-      double t = SDL_GetTicks()/1000.0;
+      dt = SDL_GetTicks()-t;
+      t = SDL_GetTicks();
       //  Process all pending events
       SDL_Event event;
       while (SDL_PollEvent(&event))

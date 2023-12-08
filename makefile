@@ -1,5 +1,5 @@
-# Example SDL22V2
-EXE=sdl22v2
+
+EXE=final
 
 # Main target
 all: $(EXE)
@@ -25,9 +25,9 @@ CLEAN=rm -f $(EXE) *.o *.a
 endif
 
 # Dependencies
-sdl22v2.o: sdl22v2.cpp CSCIx229.h ProjectEx.h
-ChunkMap.o: Chunkmap.cpp ProjectEx.h
-Player.o: Player.cpp ProjectEx.h
+NW_PROJ.o: NW_PROJ.cpp CSCIx229.h ProjectEX.h
+ChunkMap.o: Chunkmap.cpp ProjectEX.h
+Player.o: Player.cpp ProjectEX.h
 fatal.o: fatal.c CSCIx229.h
 errcheck.o: errcheck.c CSCIx229.h
 print-dl.o: print-dl.c CSCIx229.h
@@ -48,7 +48,7 @@ ProjectEX.a:Player.o ChunkMap.o
 	c++ -c $(CFLG)  $<
 
 #  Link
-sdl22v2:sdl22v2.o  CSCIx229.a ProjectEX.a
+final:NW_PROJ.o  CSCIx229.a ProjectEX.a
 	c++ $(CFLG) -o $@ $^  $(LIBS)
 
 #  Clean
