@@ -78,6 +78,11 @@ extern "C" {
 		double ypart;
 		double zpart;
 	};
+	struct Obj{
+		int x_idx;
+		int y_idx;
+		int obj;
+	};
 
 
 	class Player{
@@ -113,10 +118,11 @@ class Chunk{
 	double heights[8][8];
 	NW_Vec normals[8][8];
 
-
+	std::vector<Obj> objects;
 
 	Chunk(double x_,double z_);
 	void Draw(char type,unsigned int* textures);
+	void GenObjs();
 	void Zero();
 };
 
@@ -129,6 +135,7 @@ class ChunkMap{
 	double sideLengths = 4;
 	Chunk*** ChunkArr;
 	unsigned int texture[7];
+	unsigned int water_texture;
 	int objects[7];
 
 	ChunkMap(int width_,int renderDistance_,int seed);

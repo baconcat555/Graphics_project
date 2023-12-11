@@ -243,11 +243,12 @@ void display(SDL_Window* window)
    double height =  map->Draw(play.Ex,play.Ez);
    if(play.Ey<=height+15){
       //play.Ey+=(1/20)*dt;
-      play.Ey+=1*(dt/20);
+      play.Ey+=1*(20/dt);
    }
    if(play.Ey>=height+15){
-      play.Ey-=1*(dt/20);
+      play.Ey-=1*(20/dt);
    }
+
     //  Display parameters
     glWindowPos2i(5,5);
     glColor3d(0,0,0);
@@ -333,9 +334,9 @@ int main(int argc,char* argv[])
    }else{
       cout<<"incorrect number of arguments, expected order seed, width, render distance"<<endl<<endl;
       cout<<"using defaults"<<endl<<endl;
-      seed = 0;
-      width = 100;
-      renderDistance = 10;
+      seed = 12342;
+      width = 150;
+      renderDistance = 15;
       
    }
    if(renderDistance >=20){

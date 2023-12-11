@@ -32,8 +32,8 @@ void Player::PlayerMove(char direction) {
 	    th-=3;
 		break;
 	case 'f':
-		Ex+=cam_front_x;
-		Ez+=cam_front_z;
+		Ex+=cam_front_x*10;
+		Ez+=cam_front_z*10;
 		break;
 	case 'b':
 	    Ex-=cam_front_x;

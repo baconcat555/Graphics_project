@@ -79,24 +79,9 @@ void Chunk::Draw(char type,unsigned int* textures){
          tex = true;
          glEnable(GL_TEXTURE_2D);
          glTexEnvi(GL_TEXTURE_ENV,GL_TEXTURE_ENV_MODE,GL_MODULATE);
-      //}
-      // }else{
-      //    glDisable(GL_TEXTURE_2D);
-      //    tex = false;
-      //    index = 0;
-      // }
-      // if(tex){
-      //    if(biomes[0][0].name == 'm'){
-      //       index = 1;
-      //    }else{
-      //       index = 0;
-      //    }
-      //    glBindTexture(GL_TEXTURE_2D,textures[index]);
-         
-      // }
+
       
-      
-      
+      bool belowZero = false;
       for(int i = 0;i<7;i++){
          
 
@@ -120,6 +105,9 @@ void Chunk::Draw(char type,unsigned int* textures){
             glColor3d(biomes[i][j].BiomeColor.r,biomes[i][j].BiomeColor.g,biomes[i][j].BiomeColor.b);
             //if(i == 8 || i == 0 || j == 8 || j == 0) glColor3d(1,0,0);
             glVertex3d(sideLengths*i,heights[i][j],sideLengths*j);
+            if(heights[i][j]<-5 || heights[i+1][j]<-5 ||heights[i+1][j+1]<-5 ||heights[i][j+1]<-5){
+               belowZero = true;
+            }
 
             if(tex) glTexCoord2f(1,0);
             glNormal3d(normals[i+1][j].xpart,normals[i+1][j].ypart,normals[i+1][j].zpart);
@@ -148,10 +136,29 @@ void Chunk::Draw(char type,unsigned int* textures){
          
       }
 
+      if(belowZero){
+         glBindTexture(GL_TEXTURE_2D,textures[0]);
+
+         glBegin(GL_QUADS);
+         glColor3d(0.24,0.49,0.85);
+         glNormal3d(0,1,0);
+         glTexCoord2f(0,0);
+         glVertex3d(0,-15,0);
+         glTexCoord2f(1,0);
+         glVertex3d(sideLengths*7,-15,0);
+         glTexCoord2f(1,1);
+         glVertex3d(sideLengths*7,-15,sideLengths*7);
+         glTexCoord2f(0,1);
+         glVertex3d(0,-15,sideLengths*7);
+         glEnd();
+      }
       if(tex){
          glDisable(GL_TEXTURE_2D);
       }
+
+
     }else if(type == 'b'){
+
       glBegin(GL_QUADS);
       glNormal3d(normals[0][0].xpart,normals[0][0].ypart,normals[0][0].zpart);
       glColor3d(biomes[0][0].BiomeColor.r,biomes[0][0].BiomeColor.g,biomes[0][0].BiomeColor.b);
@@ -168,6 +175,15 @@ void Chunk::Draw(char type,unsigned int* textures){
       glNormal3d(normals[0][7].xpart,normals[0][7].ypart,normals[0][7].zpart);
       glColor3d(biomes[0][7].BiomeColor.r,biomes[0][7].BiomeColor.g,biomes[0][7].BiomeColor.b);
       glVertex3d(0,heights[0][7],sideLengths*7);
+
+      if(heights[0][0]<5||heights[0][1]<5||heights[1][1]<5||heights[1][0]<5){
+         glColor3d(0.24,0.49,0.85);
+         glNormal3d(0,1,0);
+         glVertex3d(0,-15,0);
+         glVertex3d(sideLengths*7,-15,0);
+         glVertex3d(sideLengths*7,-15,sideLengths*7);
+         glVertex3d(0,-15,sideLengths*7);         
+      }
 
 
 
@@ -316,7 +332,7 @@ void ChunkMap::AddObject(int obj){
 
 
 void ChunkMap::PopulateBiomes(){
-   int biomeVoronoi = width/10;
+   int biomeVoronoi = width/5;
 
       for(int i = 0;i<biomeVoronoi;i++){
       BiomePt* temp = new BiomePt;
@@ -380,20 +396,6 @@ void ChunkMap::PopulateNormals(){
                NW_Vec cross1 = crossUp(vec1, vec2);
 
 
-               // if(l == 0){
-               //    if((i-1)>=0){
-               //       cout<<"first"<<endl;
-               //       ChunkArr[i-1][j]->normals[k][7] = cross1;
-               //    }
-               // }
-               // if(k == 0){
-               //    if((j-1)>=0){
-               //       cout<<"second"<<endl;
-               //       ChunkArr[i][j-1]->normals[7][l] = cross1;
-               //    }
-               // }
-
-
                if(l == 0){
                   if((j-1)>=0){
                      //cout<<"first"<<endl;
@@ -413,48 +415,6 @@ void ChunkMap::PopulateNormals(){
                   }
                   
                }
-
-
-               //uncomment for more accurate normals
-
-               // vec1.xpart = 0;
-               // vec1.ypart = ChunkArr[i][j]->heights[k][l]- ChunkArr[i][j]->heights[k][l+1];
-               // vec1.zpart = sideLengths;
-
-               // vec2.xpart = -sideLengths;
-               // vec2.ypart = ChunkArr[i][j]->heights[k][l]-ChunkArr[i][j]->heights[k-1][l];
-               // vec2.zpart = 0;
-
-               // NW_Vec cross2  = crossUp(vec1,vec2);
-
-               // vec1.xpart = -sideLengths;
-               // vec1.ypart = ChunkArr[i][j]->heights[k][l]-ChunkArr[i][j]->heights[k - 1][l];
-               // vec1.zpart = 0;
-
-               // vec2.xpart = 0;
-               // vec2.ypart = ChunkArr[i][j]->heights[k][l]-ChunkArr[i][j]->heights[k][l - 1];
-               // vec2.zpart = -sideLengths;
-
-               // NW_Vec cross3  = crossUp(vec1,vec2);
-
-
-               // vec1.xpart = 0;
-               // vec1.ypart = ChunkArr[i][j]->heights[k][l]- ChunkArr[i][j]->heights[k][l-1];
-               // vec1.zpart = -sideLengths;
-               
-               // vec2.xpart = sideLengths;
-               // vec2.ypart = ChunkArr[i][j]->heights[k][l]-ChunkArr[i][j]->heights[k+1][l];
-               // vec2.zpart = 0;
-
-               //NW_Vec cross4  = crossUp(vec1,vec2);
-
-               // NW_Vec temp_;
-               // temp_.xpart = (cross1.xpart+cross2.xpart+cross3.xpart+cross4.xpart)/4;
-               // temp_.ypart = (cross1.ypart+cross2.ypart+cross3.ypart+cross4.ypart)/4;
-               // temp_.zpart = (cross1.zpart+cross2.zpart+cross3.zpart+cross4.zpart)/4;
-               // Calculate the cross product
-
-
 
                ChunkArr[i][j]->normals[k][l] = cross1;//temp_;
             }
@@ -527,7 +487,13 @@ void ChunkMap::PopulateHeights(){
                }
                if(ChunkArr[i][j]->biomes[k][l].name == 's'){
                   ChunkArr[i][j]->heights[k][l] = ((-1*(sqrtdst2idx0*0.5))+10)*multiplier;
+                  if(ChunkArr[i][j]->heights[k][l]<=-10){
+                     ChunkArr[i][j]->biomes[k][l].BiomeColor.r = 0.95;
+                     ChunkArr[i][j]->biomes[k][l].BiomeColor.g = 0.93;
+                     ChunkArr[i][j]->biomes[k][l].BiomeColor.b = 0.55;
+                  }
                }
+
             }
          }
       }
@@ -588,7 +554,12 @@ double ChunkMap::Draw(double x,double z){
          }
       }
    }
-   return this->getHeight(ChunkArr[realX][realZ],x,z);
+   if((realX >= width || realZ >= width)||(realX <=0 || realZ <= 0)){
+      return 0;
+   }else{
+      return this->getHeight(ChunkArr[realX][realZ],x,z);
+   }
+   
 
 }
 
@@ -602,22 +573,12 @@ double ChunkMap::getHeight(Chunk* chunk,double x,double z){
    double diffX = dou_realX - (double)real_X;
    double diffZ = dou_realZ - (double)real_Z;
 
-   double average = 0;
-   int count = 0;
-
+   
 
 
    NW_Vec vec3;
    double ycoord;
    if(diffX>=0.5 && diffZ>=0.5){
-
-      //real_x+1,height x+1z+1,real_z+1
-
-      //real_x,height x,z+1,real_z+1
-
-      //real_x+1,height x+1z,real_z
-      //confirmed working
-      //cout<<"mode0"<<endl;
       ycoord = chunk->heights[real_X+1][real_Z+1];
       NW_Vec vec1;
       vec1.xpart = -1;
@@ -632,12 +593,6 @@ double ChunkMap::getHeight(Chunk* chunk,double x,double z){
       vec3 = chunk->normals[real_X+1][real_Z+1];
       
    }else if(diffX>=0.5){
-      //real_x+1,height x+1z,real_z
-
-      //real_x+1,height x+1,z+1,real_z+1
-
-      //real_x,height xz,real_z
-      //cout<<"mode1"<<endl;
       ycoord = chunk->heights[real_X+1][real_Z];
       
       NW_Vec vec1;
@@ -666,14 +621,10 @@ double ChunkMap::getHeight(Chunk* chunk,double x,double z){
       vec2.ypart = chunk->heights[real_X][real_Z+1] - chunk->heights[real_X][real_Z];
       vec2.zpart = 0;
 
-      // cout<<"x1:"<<vec1.xpart<<" y1:"<<vec1.ypart<<" z1:"<<vec1.zpart<<endl;
-      // cout<<"x2:"<<vec2.xpart<<" y1:"<<vec2.ypart<<" z2:"<<vec2.zpart<<endl;
       vec3 = crossUp(vec1,vec2);
       vec3 = chunk->normals[real_X][real_Z+1];
 
    }else{
-      //confirmed working
-      //cout<<"mode3"<<endl;
       ycoord = chunk->heights[real_X][real_Z];
       NW_Vec vec1;
       vec1.xpart = 1;
@@ -689,27 +640,8 @@ double ChunkMap::getHeight(Chunk* chunk,double x,double z){
    }
 
    double d = vec3.xpart*real_X+vec3.ypart*ycoord+vec3.zpart*real_Z;
-   //cout<<vec3.xpart<<" , "<<vec3.ypart<<" , "<<vec3.zpart<<endl;
-
+   
    return (-vec3.xpart*dou_realX-vec3.zpart*dou_realZ+d)/(vec3.ypart);
-   //ax+by+cz = d
-   //(-ax-cz+d)/b=y
-
-/*
-               NW_Vec vec1;
-               vec1.xpart = sideLengths;
-               vec1.ypart =ChunkArr[i][j]->heights[k][l]- ChunkArr[i][j]->heights[k + 1][l];
-               vec1.zpart = 0;
-
-               NW_Vec vec2;
-               vec2.xpart = 0;
-               vec2.ypart = ChunkArr[i][j]->heights[k][l] - ChunkArr[i][j]->heights[k][l + 1];
-               vec2.zpart = sideLengths;
-               
-               NW_Vec cross1 = crossUp(vec1, vec2);               
-*/
-
-//plane formula ax+bx+cx=d
 }
 
 
