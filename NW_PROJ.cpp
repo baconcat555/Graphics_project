@@ -10,6 +10,7 @@
 #include "ProjectEX.h"
 #include <iostream>
 
+
 using namespace std;
 int mode = 0;            //  Display mode
 int axes = 1;            //  Display axes
@@ -28,6 +29,8 @@ int th=0;         //  Azimuth of view angle
 int ph=0;         //  Elevation of view angle
 double t; //time
 double dt;//time since last frame
+
+int objs[5]; //objs to be loaded
 
 
 //lighting
@@ -162,9 +165,11 @@ void skyBox(double x, double y,double z){
 
 void lighsetup(){
       glShadeModel(GL_SMOOTH);
-      float Ambient[]   = {(float)0.01*ambient ,(float)0.01*ambient ,(float)0.01*ambient ,1.0};
-      float Diffuse[]   = {(float)0.01*diffuse ,(float)0.01*diffuse ,(float)0.01*diffuse ,1.0};
-      float Specular[]  = {(float)0.01*specular,(float)0.01*specular,(float)0.01*specular,1.0};
+      float Emission[]  = {0.0,0.0,0.0,1.0};
+      float Ambient[]   = {0,0,0,1.0};
+      float Diffuse[]   = {1.0,1.0,1.0,1.0};
+      float Specular[]  = {1,1,1,1.0};
+      float Shinyness[] = {16};
       float Position[]  = {(float)play.Ex,(float)play.Ey+500,(float)play.Ez,1};
 
       glColor3d(1,0.5,0.5);
@@ -211,13 +216,20 @@ void display(SDL_Window* window)
    if(map == nullptr){
       cout<<"generating map..."<<endl;
       map = new ChunkMap(width,renderDistance,seed);
+
+      map->AddTexture(LoadTexBMP("grass_2.bmp"),0);
+      map->AddTexture(LoadTexBMP("stone_1.bmp"),1);
+      double color[3] = {0.37, 0.53, 0.25};
+      map->AddObject(LoadOBJ("temp.obj"),'r','m',1,color);
+      map->AddObject(LoadOBJ("Cactus.obj"),'c','d',1,color);
+      map->AddObject(LoadOBJ("LowPolyTree.obj"),'t','p',0.1,color);
+
       map->PopulateChunks();
       map->PopulateBiomes();
       map->PopulateHeights();
       map->PopulateNormals();
 
-      map->AddTexture(LoadTexBMP("grass_2.bmp"),0);
-      map->AddTexture(LoadTexBMP("stone_1.bmp"),1);
+
       skybox = LoadTexBMP("skybox.bmp");
 
       cout<<"map successfully generated"<<endl;
@@ -251,8 +263,9 @@ void display(SDL_Window* window)
 
     //  Display parameters
     glWindowPos2i(5,5);
-    glColor3d(0,0,0);
+    glColor3d(1,1,1);
     Print("Camera X/Y/Z=%f,%f,%f Camera Ph/Th %d,%d",play.Ex,play.Ey,play.Ez,play.ph,play.th);
+    
     //  Render the scene and make it visible
     ErrCheck("display");
     glDisable(GL_LIGHTING);

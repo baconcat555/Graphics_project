@@ -7,6 +7,7 @@
 #include <string.h>
 #include <math.h>
 #include <vector>
+#include <string>
 
 // GLEW _MUST_ be included first
 #ifdef USEGLEW
@@ -80,8 +81,12 @@ extern "C" {
 	};
 	struct Obj{
 		int x_idx;
-		int y_idx;
+		int z_idx;
 		int obj;
+		char name;
+		char biomename;
+		double scale;
+		double color[3];
 	};
 
 
@@ -130,13 +135,13 @@ class ChunkMap{
 	public:
 	std::vector<BiomePt*> BiomeDeter;
 	std::vector<Biome*> allBiomes;
+	std::vector<Obj> allObjects;
 	int renderDistance;
 	int width;
 	double sideLengths = 4;
 	Chunk*** ChunkArr;
 	unsigned int texture[7];
 	unsigned int water_texture;
-	int objects[7];
 
 	ChunkMap(int width_,int renderDistance_,int seed);
 
@@ -147,7 +152,7 @@ class ChunkMap{
 	void PopulateNormals();
 	double getHeight(Chunk* chunk,double x,double z);
 	void AddTexture(unsigned int name,int index);
-	void AddObject(int obj);
+	void AddObject(int obj,char name,char biom,double scale_,double* color);
 	void fixEdges();
 	void smooth();
 	double Draw(double x,double z);

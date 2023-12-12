@@ -6,6 +6,34 @@
 
 using namespace std;
 
+void DrawObj(Obj obj,double x, double y, double z){
+   glDisable(GL_COLOR_MATERIAL);
+   float Emission[]  = {0.0,0.0,0.0,1.0};
+   float Ambient[]   = {0.3,0.3,0.3,1.0};
+   float Diffuse[]   = {1.0,1.0,1.0,1.0};
+   float Specular[]  = {0,0,0,0};
+   float Shinyness[] = {0};
+   const float RGBA[4] = {1,1,1,1}; 
+
+   glMaterialfv(GL_FRONT_AND_BACK,GL_SHININESS,Shinyness);
+   glMaterialfv(GL_FRONT_AND_BACK,GL_AMBIENT,RGBA);
+   glMaterialfv(GL_FRONT_AND_BACK,GL_DIFFUSE,RGBA);
+   glMaterialfv(GL_FRONT_AND_BACK,GL_SPECULAR,Specular);
+   glMaterialfv(GL_FRONT_AND_BACK,GL_EMISSION,Emission);
+
+
+   glPushMatrix();
+
+   glColor3d(1,1,1);
+   glTranslated(x,y,z);
+   glScaled(obj.scale,obj.scale,obj.scale);
+   glCallList(obj.obj);
+   glPopMatrix();
+   glEnable(GL_COLOR_MATERIAL);
+}
+
+
+
 
 NW_Vec crossUp(NW_Vec first, NW_Vec second){
    NW_Vec output;
@@ -60,14 +88,32 @@ Chunk::Chunk(double x_,double z_){
 
 void Chunk::Draw(char type,unsigned int* textures){
 
-   bool tex = false;
+   if(type == 's'){
+      int size = objects.size();
+      for(int i = 0;i<size;i++){
+         
+         DrawObj(objects[i],this->x+objects[i].x_idx*sideLengths,heights[objects[i].x_idx][objects[i].z_idx],this->z+objects[i].z_idx*sideLengths);
+      }
+   }
+
 
     glPushMatrix();
     glTranslated(this->x,0,this->z);
     glColor3d(0,0,0);
 
    
-   
+   float Emission[]  = {0.0,0.0,0.0,1.0};
+   float Ambient[]   = {0.3,0.3,0.3,1.0};
+   float Diffuse[]   = {1.0,1.0,1.0,1.0};
+   float Specular[]  = {0,0,0,0};
+   float Shinyness[] = {0};
+   const float RGBA[4] = {1,1,1,1}; 
+
+   glMaterialfv(GL_FRONT_AND_BACK,GL_SHININESS,Shinyness);
+   glMaterialfv(GL_FRONT_AND_BACK,GL_AMBIENT,RGBA);
+   glMaterialfv(GL_FRONT_AND_BACK,GL_DIFFUSE,RGBA);
+   glMaterialfv(GL_FRONT_AND_BACK,GL_SPECULAR,Specular);
+   glMaterialfv(GL_FRONT_AND_BACK,GL_EMISSION,Emission);
    
 
 
@@ -76,7 +122,6 @@ void Chunk::Draw(char type,unsigned int* textures){
       // 
       int index = -1;
       //if(biomes[0][0].name == 'p'){
-         tex = true;
          glEnable(GL_TEXTURE_2D);
          glTexEnvi(GL_TEXTURE_ENV,GL_TEXTURE_ENV_MODE,GL_MODULATE);
 
@@ -100,7 +145,7 @@ void Chunk::Draw(char type,unsigned int* textures){
 
             glBegin(GL_QUADS);
 
-            if(tex) glTexCoord2f(0,0);
+            glTexCoord2f(0,0);
             glNormal3d(normals[i][j].xpart,normals[i][j].ypart,normals[i][j].zpart);
             glColor3d(biomes[i][j].BiomeColor.r,biomes[i][j].BiomeColor.g,biomes[i][j].BiomeColor.b);
             //if(i == 8 || i == 0 || j == 8 || j == 0) glColor3d(1,0,0);
@@ -109,19 +154,19 @@ void Chunk::Draw(char type,unsigned int* textures){
                belowZero = true;
             }
 
-            if(tex) glTexCoord2f(1,0);
+            glTexCoord2f(1,0);
             glNormal3d(normals[i+1][j].xpart,normals[i+1][j].ypart,normals[i+1][j].zpart);
             glColor3d(biomes[i+1][j].BiomeColor.r,biomes[i+1][j].BiomeColor.g,biomes[i+1][j].BiomeColor.b);
             //if(i == 8 || i == 0 || j == 8 || j == 0) glColor3d(1,0,0);
             glVertex3d(sideLengths*(i+1),heights[i+1][j],sideLengths*j);
 
-            if(tex) glTexCoord2f(1,1);
+            glTexCoord2f(1,1);
             glNormal3d(normals[i+1][j+1].xpart,normals[i+1][j+1].ypart,normals[i+1][j+1].zpart);
             glColor3d(biomes[i+1][j+1].BiomeColor.r,biomes[i+1][j+1].BiomeColor.g,biomes[i+1][j+1].BiomeColor.b);
             //if(i == 8 || i == 0 || j == 8 || j == 0) glColor3d(1,0,0);
             glVertex3d(sideLengths*(i+1),heights[i+1][j+1],sideLengths*(j+1));
 
-            if(tex) glTexCoord2f(0,1);
+            glTexCoord2f(0,1);
             glNormal3d(normals[i][j+1].xpart,normals[i][j+1].ypart,normals[i][j+1].zpart);
             glColor3d(biomes[i][j+1].BiomeColor.r,biomes[i][j+1].BiomeColor.g,biomes[i][j+1].BiomeColor.b);
             //if(i == 8 || i == 0 || j == 8 || j == 0) glColor3d(1,0,0);
@@ -152,9 +197,9 @@ void Chunk::Draw(char type,unsigned int* textures){
          glVertex3d(0,-15,sideLengths*7);
          glEnd();
       }
-      if(tex){
-         glDisable(GL_TEXTURE_2D);
-      }
+      
+      glDisable(GL_TEXTURE_2D);
+      
 
 
     }else if(type == 'b'){
@@ -325,8 +370,21 @@ void ChunkMap::AddTexture(unsigned int name, int index){
    texture[index] = name;
 }
 
-void ChunkMap::AddObject(int obj){
+void ChunkMap::AddObject(int obj,char name,char biom,double scale_,double* color){
 
+   Obj objtemp;
+   
+   objtemp.scale = scale_;
+   objtemp.obj = obj;
+   objtemp.name = name;
+   objtemp.biomename = biom;
+   
+   for(int i = 0;i<3;i++){
+      objtemp.color[i]= color[i];
+      cout<<objtemp.color[i]<<endl;
+   }
+   allObjects.push_back(objtemp);
+   
 }
 
 
@@ -373,7 +431,28 @@ void ChunkMap::PopulateBiomes(){
                ChunkArr[i][j]->biomes[k][l].dist_to_ctr = distance[minDistidx];
                ChunkArr[i][j]->biomes[k][l].dist_to_ctr2 = secondDist;
             }
+
          }
+            int prob = rand()%25;
+            if(prob <= 2){
+               Obj obj_temp;
+               int x_idx = rand()%6+1;
+               int z_idx = rand()%6+1;
+               int size = allObjects.size();
+               for(int m = 0;m<size;m++){
+                  if(ChunkArr[i][j]->biomes[x_idx][z_idx].name == allObjects[m].biomename){
+                     ChunkArr[i][j]->objects.push_back(allObjects[m]);
+                     int size2 = ChunkArr[i][j]->objects.size();
+                     ChunkArr[i][j]->objects[size2-1].x_idx = x_idx;
+                     ChunkArr[i][j]->objects[size2-1].z_idx = z_idx;
+
+                  }else{
+                     //cout<<ChunkArr[i][j]->biomes[x_idx][z_idx].name<<"!="<<allObjects[m].biomename<<endl;
+                  }
+               }
+               
+            }  
+
       }
     }
 }
