@@ -17,7 +17,7 @@ Player::Player(int width) {
 void Player::PlayerLookat() {
 	gluLookAt(Ex,Ey,Ez , Ex+Sin(th),Ey+Sin(ph),Ez+Cos(th) , 0,Sin(ph+90),0);
 }
-void Player::PlayerMove(char direction) {
+void Player::PlayerMove(char direction,double dt) {
 	switch (direction) {
 	case 'u':
 		Ey+=5;
@@ -32,12 +32,12 @@ void Player::PlayerMove(char direction) {
 	    th-=3;
 		break;
 	case 'f':
-		Ex+=cam_front_x*10;
-		Ez+=cam_front_z*10;
+		Ex+=8*cam_front_x*20/dt;
+		Ez+=8*cam_front_z*20/dt;
 		break;
 	case 'b':
-	    Ex-=cam_front_x;
-        Ez-=cam_front_z;
+	    Ex-=2*cam_front_x*20/dt;
+        Ez-=2*cam_front_z*20/dt;
 		break;
 	default:
 		return;

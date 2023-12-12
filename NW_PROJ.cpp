@@ -40,6 +40,10 @@ int diffuse   = 100;  // Diffuse intensity (%)
 int specular  =   0;  // Specular intensity (%)
 int shininess =   0;  // Shininess (power of two)
 
+double timesincespace  = 15;
+double fallingspeed = -5;
+bool gliding = false;
+
 
 /*
  *  Draw vertex in polar coordinates with normal
@@ -165,11 +169,9 @@ void skyBox(double x, double y,double z){
 
 void lighsetup(){
       glShadeModel(GL_SMOOTH);
-      float Emission[]  = {0.0,0.0,0.0,1.0};
       float Ambient[]   = {0,0,0,1.0};
       float Diffuse[]   = {1.0,1.0,1.0,1.0};
       float Specular[]  = {1,1,1,1.0};
-      float Shinyness[] = {16};
       float Position[]  = {(float)play.Ex,(float)play.Ey+500,(float)play.Ez,1};
 
       glColor3d(1,0.5,0.5);
@@ -201,8 +203,44 @@ void fogsetup(){
 }
 
 
+void glider()//from ex21.c
+{
+   //  Screen edge
+   float w = asp>2 ? asp : 2;
+   //  Save transform attributes (Matrix Mode and Enabled Modes)
+   glPushAttrib(GL_TRANSFORM_BIT|GL_ENABLE_BIT);
+   //  Save projection matrix and set unit transform
+   glMatrixMode(GL_PROJECTION);
+   glPushMatrix();
+   glLoadIdentity();
+   glOrtho(-asp,+asp,-1,1,-1,1);
+   //  Save model view matrix and set to indentity
+   glMatrixMode(GL_MODELVIEW);
+   glPushMatrix();
+   glLoadIdentity();
 
-
+   glColor3f(0.64, 0.48, 0.33);
+   glBegin(GL_QUADS);
+   //glider body
+   //left
+   glVertex2f(-2.00,+4);
+   glVertex2f(-2.00,+1);
+   glVertex2f(-0.00,+1);
+   glVertex2f(-0.00,+0.8);
+   //right
+   glVertex2f(+2.00,+4);
+   glVertex2f(+2.00,+1);
+   glVertex2f(+0.00,+1);
+   glVertex2f(+0.00,+0.8);
+   glEnd();
+   //  Reset model view matrix
+   glPopMatrix();
+   //  Reset projection matrix
+   glMatrixMode(GL_PROJECTION);
+   glPopMatrix();
+   //  Pop transform attributes (Matrix Mode and Enabled Modes)
+   glPopAttrib();
+}
 
 
 
@@ -220,7 +258,7 @@ void display(SDL_Window* window)
       map->AddTexture(LoadTexBMP("grass_2.bmp"),0);
       map->AddTexture(LoadTexBMP("stone_1.bmp"),1);
       double color[3] = {0.37, 0.53, 0.25};
-      map->AddObject(LoadOBJ("temp.obj"),'r','m',1,color);
+      map->AddObject(LoadOBJ("temp.obj"),'r','m',15,color);
       map->AddObject(LoadOBJ("Cactus.obj"),'c','d',1,color);
       map->AddObject(LoadOBJ("LowPolyTree.obj"),'t','p',0.1,color);
 
@@ -228,7 +266,6 @@ void display(SDL_Window* window)
       map->PopulateBiomes();
       map->PopulateHeights();
       map->PopulateNormals();
-
 
       skybox = LoadTexBMP("skybox.bmp");
 
@@ -245,8 +282,8 @@ void display(SDL_Window* window)
     play.PlayerLookat();
 
    skyBox(play.Ex,play.Ey,play.Ez);
+   gliding = true;
 
-    
 
     //fog
    fogsetup();
@@ -255,22 +292,41 @@ void display(SDL_Window* window)
    double height =  map->Draw(play.Ex,play.Ez);
    if(play.Ey<=height+15){
       //play.Ey+=(1/20)*dt;
-      play.Ey+=1*(20/dt);
+      play.Ey+=10*(20/dt);
    }
+   // if(play.Ey>=height+15){
+
+   //    play.Ey-=1*(20/dt);
+   // }
    if(play.Ey>=height+15){
-      play.Ey-=1*(20/dt);
+      if(play.Ey-5*(20/dt)<height+15){
+         fallingspeed = -5;
+      }else{
+         play.Ey+=fallingspeed*(20/dt);
+      }
+      if(play.Ey>=height+50){
+         gliding = true;
+      }else{
+         gliding = false;
+      }
    }
 
     //  Display parameters
     glWindowPos2i(5,5);
-    glColor3d(1,1,1);
+    glColor3f(1,1,1);
     Print("Camera X/Y/Z=%f,%f,%f Camera Ph/Th %d,%d",play.Ex,play.Ey,play.Ez,play.ph,play.th);
     
+   if(gliding){
+      glider();
+    }
+
+
     //  Render the scene and make it visible
     ErrCheck("display");
     glDisable(GL_LIGHTING);
     glDisable(GL_FOG);
     glFlush();
+    timesincespace+=dt;
    SDL_GL_SwapWindow(window);
 }
 
@@ -292,7 +348,11 @@ int key(Mix_Chunk* boing)
 
     }
     if(keys[SDL_SCANCODE_SPACE]){
-      play.PlayerMove('u');
+      if(timesincespace>=500){
+         play.PlayerMove('u',160/dt);
+         timesincespace = 0;
+         fallingspeed = -1;
+      }
     }
     if(keys[SDL_SCANCODE_UP]){
         play.PlayerRotate('u',1);
@@ -303,16 +363,16 @@ int key(Mix_Chunk* boing)
     
 
     if(keys[SDL_SCANCODE_W]){
-        play.PlayerMove('f');
+        play.PlayerMove('f',dt);
     }
     if(keys[SDL_SCANCODE_S]){
-        play.PlayerMove('b');
+        play.PlayerMove('b',dt);
     }
     if(keys[SDL_SCANCODE_A]){
-        play.PlayerMove('l');
+        play.PlayerMove('l',dt);
     }
     if(keys[SDL_SCANCODE_D]){
-        play.PlayerMove('r');
+        play.PlayerMove('r',dt);
     }
 
     //  Update projection
@@ -367,7 +427,7 @@ int main(int argc,char* argv[])
    //  Initialize SDL
    SDL_Init(SDL_INIT_VIDEO);
    //  Set size, resizable and double buffering
-   SDL_Window* window = SDL_CreateWindow("More Lighting - SDL2",SDL_WINDOWPOS_UNDEFINED,SDL_WINDOWPOS_UNDEFINED,600,600,SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE);
+   SDL_Window* window = SDL_CreateWindow("Nathaniel Wheaton Project",SDL_WINDOWPOS_UNDEFINED,SDL_WINDOWPOS_UNDEFINED,600,600,SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE);
    if (!window) Fatal("Cannot create window\n");
    SDL_GL_CreateContext(window);
 #ifdef USEGLEW

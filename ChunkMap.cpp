@@ -9,8 +9,6 @@ using namespace std;
 void DrawObj(Obj obj,double x, double y, double z){
    glDisable(GL_COLOR_MATERIAL);
    float Emission[]  = {0.0,0.0,0.0,1.0};
-   float Ambient[]   = {0.3,0.3,0.3,1.0};
-   float Diffuse[]   = {1.0,1.0,1.0,1.0};
    float Specular[]  = {0,0,0,0};
    float Shinyness[] = {0};
    const float RGBA[4] = {1,1,1,1}; 
@@ -27,6 +25,7 @@ void DrawObj(Obj obj,double x, double y, double z){
    glColor3d(1,1,1);
    glTranslated(x,y,z);
    glScaled(obj.scale,obj.scale,obj.scale);
+   glRotated(obj.rotate,0,1,0);
    glCallList(obj.obj);
    glPopMatrix();
    glEnable(GL_COLOR_MATERIAL);
@@ -103,8 +102,6 @@ void Chunk::Draw(char type,unsigned int* textures){
 
    
    float Emission[]  = {0.0,0.0,0.0,1.0};
-   float Ambient[]   = {0.3,0.3,0.3,1.0};
-   float Diffuse[]   = {1.0,1.0,1.0,1.0};
    float Specular[]  = {0,0,0,0};
    float Shinyness[] = {0};
    const float RGBA[4] = {1,1,1,1}; 
@@ -378,11 +375,7 @@ void ChunkMap::AddObject(int obj,char name,char biom,double scale_,double* color
    objtemp.obj = obj;
    objtemp.name = name;
    objtemp.biomename = biom;
-   
-   for(int i = 0;i<3;i++){
-      objtemp.color[i]= color[i];
-      cout<<objtemp.color[i]<<endl;
-   }
+
    allObjects.push_back(objtemp);
    
 }
@@ -434,8 +427,7 @@ void ChunkMap::PopulateBiomes(){
 
          }
             int prob = rand()%25;
-            if(prob <= 2){
-               Obj obj_temp;
+            if(prob <= 7){
                int x_idx = rand()%6+1;
                int z_idx = rand()%6+1;
                int size = allObjects.size();
@@ -445,6 +437,11 @@ void ChunkMap::PopulateBiomes(){
                      int size2 = ChunkArr[i][j]->objects.size();
                      ChunkArr[i][j]->objects[size2-1].x_idx = x_idx;
                      ChunkArr[i][j]->objects[size2-1].z_idx = z_idx;
+                     double scalemult = (rand()%25)/8+1;
+                     double rotate = rand()%360;
+                     //cout<<scalemult<<endl;
+                     ChunkArr[i][j]->objects[size2-1].scale *=scalemult;
+                     ChunkArr[i][j]->objects[size2-1].rotate = rotate;
 
                   }else{
                      //cout<<ChunkArr[i][j]->biomes[x_idx][z_idx].name<<"!="<<allObjects[m].biomename<<endl;
@@ -558,7 +555,7 @@ void ChunkMap::PopulateHeights(){
                double sqrtdstidx0 = sqrt(distance[0]);
                double sqrtdst2idx0 = sqrt(distance2[0]);
                if(ChunkArr[i][j]->biomes[k][l].name == 'm'){
-                  ChunkArr[i][j]->heights[k][l] = sqrtdstidx0*multiplier;
+                  ChunkArr[i][j]->heights[k][l] = sqrtdstidx0*multiplier/2;
                   //if(ChunkArr[i][j])
                }
                if(ChunkArr[i][j]->biomes[k][l].name == 'd'){

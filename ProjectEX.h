@@ -86,6 +86,8 @@ extern "C" {
 		char name;
 		char biomename;
 		double scale;
+		int rotate = 0;
+		int rotate2 = 0;
 		double color[3];
 	};
 
@@ -106,8 +108,8 @@ public:
 	int th;
 	Player(int width);
 	void PlayerLookat();
-	void PlayerMove(char direction);
-	void PlayerRotate(char direction, double magnitude);
+	void PlayerMove(char direction,double dt);
+	void PlayerRotate(char direction, double dt);
 };
 class Chunk{
 	public:
