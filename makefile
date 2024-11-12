@@ -26,7 +26,7 @@ endif
 
 # Dependencies
 NW_PROJ.o: NW_PROJ.cpp CSCIx229.h ProjectEX.h
-ChunkMap.o: Chunkmap.cpp ProjectEX.h
+ChunkMap.o: ChunkMap.cpp ProjectEX.h
 Player.o: Player.cpp ProjectEX.h
 fatal.o: fatal.c CSCIx229.h
 errcheck.o: errcheck.c CSCIx229.h

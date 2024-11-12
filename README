@@ -5,11 +5,22 @@ CSCI4229 Fall 2023
 Key bindings:
 w/a/s/d move        forward/left/back/right
 left/right arrows   adjust camera left/right
+spacebar	    activate glider
+
+Important Note:
+pressing space to glide causes you to move faster
+
+Cool Thing to do:
+Go to top of mountain and glide down
 
 
 I've had a lot of fun working with this project making the terrain look really nice.
 I'm really pleased with my method of generaing the heights and biomes of each vertex
+The coolest part is the way I line up the heights of the edges of the biomes.
 
+The biomes are determined by voronoi noise
+The terrain is also generated using voronoi noise.
+The glider on top of the screen is just a visual indicator.
 
 Neat notes:
 The program accepts 3 arguments:
@@ -18,35 +29,7 @@ width
 render distance
 
 the width has a very large impact during startup, and the render distance has a large impact on framerate.
+The light is direclty above the player at all times.
 
-The light is direclty above the player at all times;
-
-fun seeds to try:
-
-lonely mountain
-1299992 with width 100
-
-bumpy mountains
-92323334 with width 125
-
-
-
-Done:
-Basic LOD
-Biomes
-Terrain gen
-skybox
-lighting
-textures
-
-
-Todo: in priority order
-props
-collisions
-water
-sounds
-
-
-maybe todo:
-additional types of noise
-main menu
+There is borrowed code from:
+Ex21,Ex30,Ex18,sdl22v2

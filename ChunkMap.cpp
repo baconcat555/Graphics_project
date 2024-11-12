@@ -383,7 +383,7 @@ void ChunkMap::AddObject(int obj,char name,char biom,double scale_,double* color
 
 
 void ChunkMap::PopulateBiomes(){
-   int biomeVoronoi = width/5;
+   int biomeVoronoi = width/2;
 
       for(int i = 0;i<biomeVoronoi;i++){
       BiomePt* temp = new BiomePt;
@@ -555,7 +555,7 @@ void ChunkMap::PopulateHeights(){
                double sqrtdstidx0 = sqrt(distance[0]);
                double sqrtdst2idx0 = sqrt(distance2[0]);
                if(ChunkArr[i][j]->biomes[k][l].name == 'm'){
-                  ChunkArr[i][j]->heights[k][l] = sqrtdstidx0*multiplier/2;
+                  ChunkArr[i][j]->heights[k][l] = sqrtdstidx0*multiplier/3;
                   //if(ChunkArr[i][j])
                }
                if(ChunkArr[i][j]->biomes[k][l].name == 'd'){

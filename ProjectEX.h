@@ -118,7 +118,7 @@ class Chunk{
 	double Z_Max;
 	double X_Min;
 	double Z_Min;
-	double sideLengths = 4;
+	double sideLengths = 5;
 	int depth;
 	
 	Biome biomes[8][8];
@@ -140,7 +140,7 @@ class ChunkMap{
 	std::vector<Obj> allObjects;
 	int renderDistance;
 	int width;
-	double sideLengths = 4;
+	double sideLengths = 5;
 	Chunk*** ChunkArr;
 	unsigned int texture[7];
 	unsigned int water_texture;

@@ -18,7 +18,7 @@ double asp = 1;          //  Aspect ratio
 int dim = 500;           //  Size of world
 int width=100;               //world width
 int renderDistance = 25;
-double sideLengths = 4;
+double sideLengths = 5;
 unsigned int skybox;
 Player play = Player(width*sideLengths);
 //ChunkMap* map = new ChunkMap(width,renderDistance);
@@ -42,6 +42,7 @@ int shininess =   0;  // Shininess (power of two)
 
 double timesincespace  = 15;
 double fallingspeed = -5;
+double forwardmult = 1;
 bool gliding = false;
 
 
@@ -205,8 +206,7 @@ void fogsetup(){
 
 void glider()//from ex21.c
 {
-   //  Screen edge
-   float w = asp>2 ? asp : 2;
+   LoadTexBMP("stone_1.bmp");
    //  Save transform attributes (Matrix Mode and Enabled Modes)
    glPushAttrib(GL_TRANSFORM_BIT|GL_ENABLE_BIT);
    //  Save projection matrix and set unit transform
@@ -221,13 +221,13 @@ void glider()//from ex21.c
 
    glColor3f(0.64, 0.48, 0.33);
    glBegin(GL_QUADS);
-   //glider body
-   //left
+
+   //  Port overhead
    glVertex2f(-2.00,+4);
    glVertex2f(-2.00,+1);
    glVertex2f(-0.00,+1);
    glVertex2f(-0.00,+0.8);
-   //right
+   //  Starboard overhead
    glVertex2f(+2.00,+4);
    glVertex2f(+2.00,+1);
    glVertex2f(+0.00,+1);
@@ -304,10 +304,19 @@ void display(SDL_Window* window)
       }else{
          play.Ey+=fallingspeed*(20/dt);
       }
-      if(play.Ey>=height+50){
-         gliding = true;
-      }else{
+      if(timesincespace < 400){
+         fallingspeed = -0.5;
+      }
+      if(play.Ey>=height+20 || timesincespace < 800){
+         if(play.Ey>=height+20){
+            gliding = true;
+            forwardmult = 2;
+         }
+         fallingspeed = -0.5;
+      }else if(play.Ey<=height+20 && timesincespace > 500){
          gliding = false;
+         forwardmult = 1;
+         fallingspeed = -5;
       }
    }
 
@@ -349,9 +358,10 @@ int key(Mix_Chunk* boing)
     }
     if(keys[SDL_SCANCODE_SPACE]){
       if(timesincespace>=500){
-         play.PlayerMove('u',160/dt);
+         play.PlayerMove('u',200/dt);
          timesincespace = 0;
          fallingspeed = -1;
+         gliding = true;
       }
     }
     if(keys[SDL_SCANCODE_UP]){
@@ -363,10 +373,10 @@ int key(Mix_Chunk* boing)
     
 
     if(keys[SDL_SCANCODE_W]){
-        play.PlayerMove('f',dt);
+        play.PlayerMove('f',dt/forwardmult);
     }
     if(keys[SDL_SCANCODE_S]){
-        play.PlayerMove('b',dt);
+        play.PlayerMove('b',dt/forwardmult);
     }
     if(keys[SDL_SCANCODE_A]){
         play.PlayerMove('l',dt);
@@ -407,7 +417,7 @@ int main(int argc,char* argv[])
    }else{
       cout<<"incorrect number of arguments, expected order seed, width, render distance"<<endl<<endl;
       cout<<"using defaults"<<endl<<endl;
-      seed = 12342;
+      seed = 0;
       width = 150;
       renderDistance = 15;
       
